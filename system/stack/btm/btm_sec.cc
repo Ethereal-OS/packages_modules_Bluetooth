@@ -3552,6 +3552,11 @@ void smp_cancel_start_encryption_attempt();
  ******************************************************************************/
 void btm_sec_encryption_change_evt(uint16_t handle, tHCI_STATUS status,
                                    uint8_t encr_enable) {
+  if (status == HCI_SUCCESS && encr_enable != 0 && !BTM_IsBleConnection(handle)) {
+    if (auto* record = btm_find_dev_by_handle(handle); record != nullptr) {
+      record->sec_rec.set_device_encrypted();
+    }
+  }
   if (IS_FLAG_ENABLED(bluffs_mitigation)) {
     if (status != HCI_SUCCESS || encr_enable == 0 ||
         BTM_IsBleConnection(handle) ||
@@ -3573,10 +3578,6 @@ void btm_sec_encryption_change_evt(uint16_t handle, tHCI_STATUS status,
               &read_encryption_key_size_complete_after_encryption_change));
     }
   } else {
-    tBTM_SEC_DEV_REC* p_dev_rec = btm_find_dev_by_handle(handle);
-    if (p_dev_rec != nullptr && status == HCI_SUCCESS && encr_enable != 0 && !BTM_IsBleConnection(handle)) {
-      p_dev_rec->sec_rec.set_device_encrypted();
-    }
     // This block added to ensure matching code flow with the bluffs_mitigation
     // flag off.  The entire block should be removed when the flag is.
     if (status != HCI_SUCCESS || encr_enable == 0 ||
